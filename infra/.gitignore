@@ -1,0 +1,16 @@
+# Terraform files
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Sensitive variable files
+terraform.tfvars
+*.auto.tfvars
+
+# Lock file (optional - usually commit this)
+# .terraform.lock.hcl
+
+# OS files
+.DS_Store
+Thumbs.db

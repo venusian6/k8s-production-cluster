@@ -102,6 +102,10 @@ resource "aws_instance" "control_plane" {
   key_name      = var.key_name
   security_groups = [aws_security_group.k8s_sg.id]
 
+
+
+user_data = file("${path.module}/../bootstrap/control-plane.sh")
+
   tags = {
     Name = "k8s-control-plane"
   }
@@ -113,6 +117,18 @@ resource "aws_instance" "worker_node" {
   subnet_id     = aws_subnet.public.id
   key_name      = var.key_name
   security_groups = [aws_security_group.k8s_sg.id]
+
+
+user_data = file("${path.module}/../bootstrap/worker.sh")
+
+
+
+
+
+
+
+
+
 
   tags = {
     Name = "k8s-worker-node"

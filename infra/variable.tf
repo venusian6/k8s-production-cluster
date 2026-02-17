@@ -21,3 +21,7 @@ variable "instance_type" {
 variable "key_name" {
   description = "Existing AWS key pair name"
 }
+
+
+variable "join_token" {}
+variable "ca_hash" {}

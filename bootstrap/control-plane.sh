@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
+
 yum update -y
 
 swapoff -a
@@ -24,8 +26,11 @@ yum install -y containerd
 mkdir -p /etc/containerd
 containerd config default > /etc/containerd/config.toml
 sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
-systemctl restart containerd
+
 systemctl enable containerd
+systemctl start containerd
+
+until systemctl is-active --quiet containerd; do sleep 5; done
 
 cat <<EOT | tee /etc/yum.repos.d/kubernetes.repo
 [kubernetes]
@@ -36,17 +41,18 @@ gpgcheck=1
 gpgkey=https://pkgs.k8s.io/core:/stable:/v1.28/rpm/repodata/repomd.xml.key
 EOT
 
-yum install -y kubelet kubeadm
+yum install -y kubelet kubeadm kubectl
 systemctl enable kubelet
+systemctl start kubelet
 
-# Wait until control plane is ready
-sleep 120
+sleep 20
 
-# Replace with your control plane private IP
-CONTROL_PLANE_IP="<PRIVATE_IP>"
+kubeadm init \
+  --pod-network-cidr=192.168.0.0/16 \
+  --cri-socket unix:///run/containerd/containerd.sock
 
-# Fetch join command
-JOIN_CMD=$(ssh -o StrictHostKeyChecking=no ec2-user@$CONTROL_PLANE_IP "sudo cat /join.sh")
+mkdir -p /home/ec2-user/.kube
+cp /etc/kubernetes/admin.conf /home/ec2-user/.kube/config
+chown ec2-user:ec2-user /home/ec2-user/.kube/config
 
-# Join cluster
-sudo $JOIN_CMD
+su - ec2-user -c "kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/calico.yaml"

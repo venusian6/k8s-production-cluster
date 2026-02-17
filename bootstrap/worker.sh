@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
+
 yum update -y
 
 swapoff -a
@@ -24,8 +26,11 @@ yum install -y containerd
 mkdir -p /etc/containerd
 containerd config default > /etc/containerd/config.toml
 sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
-systemctl restart containerd
+
 systemctl enable containerd
+systemctl start containerd
+
+until systemctl is-active --quiet containerd; do sleep 5; done
 
 cat <<EOT | tee /etc/yum.repos.d/kubernetes.repo
 [kubernetes]
@@ -38,15 +43,11 @@ EOT
 
 yum install -y kubelet kubeadm
 systemctl enable kubelet
+systemctl start kubelet
 
-# Wait until control plane is ready
-sleep 120
+sleep 60
 
-# Replace with your control plane private IP
-CONTROL_PLANE_IP="<PRIVATE_IP>"
-
-# Fetch join command
-JOIN_CMD=$(ssh -o StrictHostKeyChecking=no ec2-user@$CONTROL_PLANE_IP "sudo cat /join.sh")
-
-# Join cluster
-sudo $JOIN_CMD
+kubeadm join ${control_plane_ip}:6443 \
+  --token ${join_token} \
+  --discovery-token-ca-cert-hash sha256:${ca_hash} \
+  --cri-socket unix:///run/containerd/containerd.sock
